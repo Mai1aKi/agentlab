@@ -98,6 +98,12 @@
         <button id="replay-step-btn" type="button" class="chip chip-sm">单步前进</button>
         <span id="replay-status" class="trace-search-count"></span>
       </div>
+      <div class="toolbar trace-actions" role="group" aria-label="评测失败聚焦">
+        <span class="toolbar-label">评测聚焦</span>
+        <button type="button" class="chip chip-sm" data-eval-focus="all" aria-pressed="true">全部</button>
+        <button type="button" class="chip chip-sm" data-eval-focus="failed" aria-pressed="false">只看未通过</button>
+      </div>
+      <div id="eval-focus" class="cost-comparison" hidden></div>
       <div id="cost-comparison" class="cost-comparison" hidden></div>
       <div id="run-comparison" class="cost-comparison" hidden></div>
       <div id="subagent-groups" class="subagent-groups" hidden></div>

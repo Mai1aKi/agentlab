@@ -8,6 +8,12 @@ import {
 } from './agent/conversationExport';
 import { formatEvalReport, runEvalSuite, type EvalCaseResult, type EvalSummary } from './agent/eval';
 import { formatEvalReportMarkdown } from './agent/evalExport';
+import {
+  filterEvalResults,
+  formatEvalFocusSummary,
+  normalizeEvalFocus,
+  type EvalFocusMode,
+} from './agent/evalFocus';
 import { MockModel } from './agent/mockModel';
 import { runMultiAgent } from './agent/multiAgent';
 import { OpenAiCompatibleModel } from './agent/openaiModel';
@@ -113,6 +119,7 @@ const modelStatusEl = document.getElementById('model-status') as HTMLSpanElement
 const traceSummaryEl = document.getElementById('trace-summary') as HTMLSpanElement;
 const costComparisonEl = document.getElementById('cost-comparison') as HTMLDivElement;
 const runComparisonEl = document.getElementById('run-comparison') as HTMLDivElement | null;
+const evalFocusEl = document.getElementById('eval-focus') as HTMLDivElement | null;
 const subAgentGroupsEl = document.getElementById('subagent-groups') as HTMLDivElement | null;
 const traceSearchInputEl = document.getElementById('trace-search-input') as HTMLInputElement | null;
 const traceSearchCountEl = document.getElementById('trace-search-count') as HTMLSpanElement | null;
@@ -529,6 +536,45 @@ function addTrace(event: TraceEvent): void {
  *  has run once in this session. */
 let lastEvalBatch: { results: EvalCaseResult[]; summary: EvalSummary } | null = null;
 
+/** Day 29 · Eval failure focus: which slice of the last bench batch
+ *  the panel shows — everything, or only the tasks that failed. */
+let evalFocusMode: EvalFocusMode = 'all';
+
+function renderEvalFocus(): void {
+  if (!evalFocusEl) return;
+  for (const btn of Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-eval-focus]'),
+  )) {
+    btn.setAttribute(
+      'aria-pressed',
+      String(normalizeEvalFocus(btn.dataset.evalFocus) === evalFocusMode),
+    );
+  }
+  if (!lastEvalBatch) {
+    evalFocusEl.hidden = true;
+    evalFocusEl.innerHTML = '';
+    return;
+  }
+  const visible = filterEvalResults(lastEvalBatch.results, evalFocusMode);
+  const lines = visible.map(
+    (r) =>
+      `<div>${r.correct ? '✓' : '✗'} ${escapeHtml(r.id)}：「${escapeHtml(r.prompt)}」工具 ${escapeHtml(r.actualTools.join(' + ') || '（无）')} · ${r.steps} 步</div>`,
+  );
+  evalFocusEl.innerHTML =
+    `<div class="cost-comparison-title">${escapeHtml(formatEvalFocusSummary(lastEvalBatch.results, evalFocusMode))}</div>` +
+    lines.join('');
+  evalFocusEl.hidden = false;
+}
+
+for (const btn of Array.from(
+  document.querySelectorAll<HTMLButtonElement>('[data-eval-focus]'),
+)) {
+  btn.addEventListener('click', () => {
+    evalFocusMode = normalizeEvalFocus(btn.dataset.evalFocus);
+    renderEvalFocus();
+  });
+}
+
 let running = false;
 async function runTask(text: string): Promise<void> {
   const task = text.trim();
@@ -549,6 +595,7 @@ async function runTask(text: string): Promise<void> {
         return bench.run(prompt);
       });
       lastEvalBatch = { results: suite.results, summary: suite.summary };
+      renderEvalFocus();
       const report = formatEvalReport(suite.results, suite.summary);
       lastTrace.push({ type: 'final', content: report });
       addTrace({ type: 'final', content: report });
