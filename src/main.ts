@@ -51,6 +51,7 @@ import { formatPlanReview } from './agent/planReview';
 import { formatRunStats } from './agent/stats';
 import { formatToolDuration } from './agent/toolTiming';
 import { BUILTIN_PROMPT_TEMPLATES } from './agent/templates';
+import { preserveInterruptedStream } from './agent/streamTrace';
 import { createReplay, parseTrace, serializeTrace } from './agent/trace';
 import {
   createReplayState,
@@ -678,7 +679,17 @@ async function runTask(text: string): Promise<void> {
     statusEl.textContent = `模型：${model.name} · 步数：${result.steps} · 耗时 ${(performance.now() - started).toFixed(0)} ms`;
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    stream.el?.remove();
+    // Day 30 · Interrupted streaming: keep whatever already streamed
+    // instead of deleting the bubble — mark it as unfinished and
+    // record it in the chat log like a finished streamed bubble.
+    const preserved = preserveInterruptedStream(stream.text);
+    if (stream.el && preserved !== '') {
+      stream.el.textContent = preserved;
+      chatLog.push({ role: 'assistant', text: preserved });
+      persistSession();
+    } else {
+      stream.el?.remove();
+    }
     addBubble('assistant', `运行出错：${message}`);
     statusEl.textContent = `出错：${message}（检查 BYOK 设置或网络）`;
   } finally {

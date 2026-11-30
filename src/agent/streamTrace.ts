@@ -50,3 +50,26 @@ export function formatStreamTraceSummary(chunks: readonly string[]): string {
   const chars = joinStreamDeltas(chunks).length;
   return `流式轨迹：共 ${chunks.length} 片，合计 ${chars} 字`;
 }
+
+/** Note appended to a partial answer when streaming is interrupted
+ *  (Day 30): the reader must never mistake the kept fragments for a
+ *  finished answer. */
+export const STREAM_INTERRUPTED_NOTE = '流式输出已中断：以上为未完成片段';
+
+/** Preserve the text streamed before an interruption (Day 30):
+ *  the partial text is kept verbatim and the interruption note is
+ *  appended on its own line, so it is visibly unfinished. Nothing
+ *  streamed yet (empty or non-string input) preserves to ''. */
+export function preserveInterruptedStream(text: unknown): string {
+  const partial = normalizeStreamDelta(text);
+  if (partial === '') return '';
+  return `${partial}\n\n[${STREAM_INTERRUPTED_NOTE}]`;
+}
+
+/** One-line summary of an interruption for the console: how much
+ *  partial text was kept, or an explicit note that there was none. */
+export function formatInterruptedStreamSummary(text: unknown): string {
+  const partial = normalizeStreamDelta(text);
+  if (partial === '') return '流式中断：没有已生成片段可保留';
+  return `流式中断：已保留 ${partial.length} 字未完成片段`;
+}
