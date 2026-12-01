@@ -52,6 +52,7 @@ import { formatRunStats } from './agent/stats';
 import { formatToolDuration } from './agent/toolTiming';
 import { BUILTIN_PROMPT_TEMPLATES } from './agent/templates';
 import { preserveInterruptedStream } from './agent/streamTrace';
+import { formatToolCallPreview } from './agent/toolPreview';
 import { createReplay, parseTrace, serializeTrace } from './agent/trace';
 import {
   createReplayState,
@@ -464,7 +465,7 @@ function addTrace(event: TraceEvent): void {
           calls
             .map(
               (c) =>
-                `<code>${escapeHtml(c.name)}</code>` +
+                `<code>${escapeHtml(c.name)}</code> ${escapeHtml(formatToolCallPreview(c))}` +
                 `<pre>${escapeHtml(JSON.stringify(c.args, null, 2))}</pre>`,
             )
             .join('');
