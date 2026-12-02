@@ -48,7 +48,8 @@ import {
   type RunSnapshot,
 } from './agent/runComparison';
 import { formatPlanReview } from './agent/planReview';
-import { formatRunStats } from './agent/stats';
+import { computeRunStats, formatRunStats } from './agent/stats';
+import { formatSubAgentCostSummary, includeSubAgentSteps } from './agent/subAgentCost';
 import { formatToolDuration } from './agent/toolTiming';
 import { BUILTIN_PROMPT_TEMPLATES } from './agent/templates';
 import { preserveInterruptedStream } from './agent/streamTrace';
@@ -628,9 +629,17 @@ async function runTask(text: string): Promise<void> {
       };
       emitTeam({ type: 'user', content: task });
       const team = await runMultiAgent(topic, emitTeam);
+      // Day 32 · Sub-agent steps roll into the run cost: emit a
+      // runStats event whose step count includes each completed
+      // sub-agent, so the cost panel shows the team's real total.
+      const teamStats = includeSubAgentSteps(
+        computeRunStats(lastTrace, performance.now() - started),
+        lastTrace,
+      );
+      emitTeam({ type: 'runStats', stats: teamStats });
       emitTeam({ type: 'final', content: team.draft });
       addBubble('assistant', team.draft);
-      statusEl.textContent = `多 Agent 协作 · researcher 找到 ${team.findings.length} 条资料 · writer 已成文 · 耗时 ${(performance.now() - started).toFixed(0)} ms`;
+      statusEl.textContent = `多 Agent 协作 · researcher 找到 ${team.findings.length} 条资料 · writer 已成文 · ${formatSubAgentCostSummary(lastTrace, teamStats)} · 耗时 ${(performance.now() - started).toFixed(0)} ms`;
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       addBubble('assistant', `运行出错：${message}`);

@@ -1,5 +1,14 @@
 # CHANGELOG · AgentLab 的生长记录
 
+## Day 32 — 2026-12-01
+
+多 Agent 成本汇总：子 Agent 的步数并入运行成本统计。
+
+- 汇总模块（`src/agent/subAgentCost.ts`）：纯函数——`countSubAgentSteps` 数轨迹里已完成的子 Agent（每个 `subAgentDone` 算一步，只开始未完成的不算，其它事件不算）；`includeSubAgentSteps` 把子 Agent 步数并入一份 `RunStats` 返回新对象（不改入参，四个字段先消毒为非负整数，坏值不会漏进合并结果）；`formatSubAgentCostSummary` 渲染一行汇总（子 Agent 步数与并入后的总步数，无已完成子 Agent 时明说无成本并入）
+- 控制台（`src/main.ts`）：多 Agent 运行结束时先用 Day 10 的 `computeRunStats` 从轨迹与实测耗时算基础成本，再并入子 Agent 步数，并以 `runStats` 轨迹事件发出——轨迹面板的运行成本行显示的是团队合并后的总步数，不再是误导性的 0；状态行同步带上子 Agent 成本汇总一行；普通单 Agent 运行的成本口径不变
+- ROADMAP 清单只剩 2 件未完成，按规则补 5 件新的小条目（Day 34–38：子 Agent 耗时统计 / 评测步数上限 / 知识库片段预览 / 轨迹自动滚动开关 / 回答一键复制）
+- 单元测试新增 6 个（共 234 个）：已完成子 Agent 逐步计数、只开始未完成不计数与空轨迹、并入步数且不改入参、坏统计字段消毒、一行汇总两态（已并入 / 无并入）、真实多 Agent 运行轨迹的基础步数 0 并入后为 2
+
 ## Day 31 — 2026-11-30
 
 工具参数预览：工具调用在轨迹里先给一行参数摘要。
