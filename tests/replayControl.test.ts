@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BASE_REPLAY_INTERVAL_MS,
+  REPLAY_SPEEDS,
   createReplayState,
+  formatReplaySpeed,
   formatReplayStatus,
+  normalizeReplaySpeed,
   pauseReplay,
   playReplay,
+  replayIntervalMs,
   resetReplay,
   stepReplay,
   tickReplay,
@@ -48,6 +53,29 @@ describe('replay control (Day 24)', () => {
     const reset = resetReplay(s);
     expect(reset).toEqual({ total: 3, position: 0, playing: false, done: false });
     expect(s.position).toBe(1);
+  });
+
+  it('offers exactly 0.5×, 1× and 2× speeds and normalizes bad values to 1×', () => {
+    expect(REPLAY_SPEEDS).toEqual([0.5, 1, 2]);
+    expect(normalizeReplaySpeed(0.5)).toBe(0.5);
+    expect(normalizeReplaySpeed(2)).toBe(2);
+    expect(normalizeReplaySpeed(3)).toBe(1);
+    expect(normalizeReplaySpeed('2')).toBe(1);
+    expect(normalizeReplaySpeed(undefined)).toBe(1);
+  });
+
+  it('derives the timer interval from the speed', () => {
+    expect(replayIntervalMs(1)).toBe(BASE_REPLAY_INTERVAL_MS);
+    expect(replayIntervalMs(0.5)).toBe(BASE_REPLAY_INTERVAL_MS * 2);
+    expect(replayIntervalMs(2)).toBe(BASE_REPLAY_INTERVAL_MS / 2);
+    expect(replayIntervalMs(99)).toBe(BASE_REPLAY_INTERVAL_MS);
+  });
+
+  it('formats a one-line speed label', () => {
+    expect(formatReplaySpeed(0.5)).toBe('0.5×');
+    expect(formatReplaySpeed(1)).toBe('1×');
+    expect(formatReplaySpeed(2)).toBe('2×');
+    expect(formatReplaySpeed('fast')).toBe('1×');
   });
 
   it('formats a one-line status for empty, paused, playing and done', () => {

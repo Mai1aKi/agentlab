@@ -64,6 +64,31 @@ export function resetReplay(state: ReplayState): ReplayState {
   return makeState(state.total, 0, false);
 }
 
+/** Playback speeds the console offers (Day 33). */
+export const REPLAY_SPEEDS = [0.5, 1, 2] as const;
+export type ReplaySpeed = (typeof REPLAY_SPEEDS)[number];
+
+/** Base interval between replayed events at 1× speed, in ms. */
+export const BASE_REPLAY_INTERVAL_MS = 350;
+
+/** Normalize an unknown speed to one of REPLAY_SPEEDS; anything
+ *  else (including non-numbers and unsupported numbers) falls
+ *  back to 1×, so a bad value never stalls or floods playback. */
+export function normalizeReplaySpeed(value: unknown): ReplaySpeed {
+  return REPLAY_SPEEDS.includes(value as ReplaySpeed) ? (value as ReplaySpeed) : 1;
+}
+
+/** Timer interval for a speed: 0.5× doubles the base interval,
+ *  2× halves it. Unknown speeds are normalized first. */
+export function replayIntervalMs(speed: unknown): number {
+  return Math.round(BASE_REPLAY_INTERVAL_MS / normalizeReplaySpeed(speed));
+}
+
+/** One-line speed label, e.g. `0.5×` / `1×` / `2×`. */
+export function formatReplaySpeed(speed: unknown): string {
+  return `${normalizeReplaySpeed(speed)}×`;
+}
+
 /** One-line playback status for the console. */
 export function formatReplayStatus(state: ReplayState): string {
   if (state.total <= 0) return '回放：暂无事件';

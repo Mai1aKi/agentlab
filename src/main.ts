@@ -57,11 +57,15 @@ import { formatToolCallPreview } from './agent/toolPreview';
 import { createReplay, parseTrace, serializeTrace } from './agent/trace';
 import {
   createReplayState,
+  formatReplaySpeed,
   formatReplayStatus,
+  normalizeReplaySpeed,
   pauseReplay,
   playReplay,
+  replayIntervalMs,
   stepReplay,
   tickReplay,
+  type ReplaySpeed,
   type ReplayState,
 } from './agent/replayControl';
 import {
@@ -774,11 +778,20 @@ clearSessionBtn.addEventListener('click', () => {
 let replayState: ReplayState | null = null;
 let replayStepper: ReturnType<typeof createReplay> | null = null;
 let replayTimer: ReturnType<typeof setInterval> | null = null;
+// Day 33 · Playback speed: 0.5× / 1× / 2×, default 1×. The pure
+// replayControl helpers own normalization and the interval math;
+// this block only restarts the timer when the speed changes.
+let replaySpeed: ReplaySpeed = 1;
 
 function renderReplayControls(): void {
   if (!replayControlsEl || !replayState) return;
   replayControlsEl.hidden = false;
-  if (replayStatusEl) replayStatusEl.textContent = formatReplayStatus(replayState);
+  if (replayStatusEl) {
+    replayStatusEl.textContent = `${formatReplayStatus(replayState)} · ${formatReplaySpeed(replaySpeed)}`;
+  }
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-replay-speed]')) {
+    btn.setAttribute('aria-pressed', String(normalizeReplaySpeed(Number(btn.dataset.replaySpeed)) === replaySpeed));
+  }
   if (replayToggleBtn) {
     replayToggleBtn.textContent = replayState.playing ? '暂停' : '继续';
     replayToggleBtn.disabled = replayState.done;
@@ -802,7 +815,15 @@ function startReplayTimer(): void {
     replayState = tickReplay(replayState);
     if (replayState.done) stopReplayTimer();
     renderReplayControls();
-  }, 350);
+  }, replayIntervalMs(replaySpeed));
+}
+
+for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-replay-speed]')) {
+  btn.addEventListener('click', () => {
+    replaySpeed = normalizeReplaySpeed(Number(btn.dataset.replaySpeed));
+    if (replayState?.playing) startReplayTimer();
+    renderReplayControls();
+  });
 }
 
 replayToggleBtn?.addEventListener('click', () => {
