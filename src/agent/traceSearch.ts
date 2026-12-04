@@ -61,7 +61,10 @@ export function traceEventSearchText(event: TraceEvent): string {
     case 'subAgentStarted':
       return `${event.type} ${event.role} ${event.instruction}`;
     case 'subAgentDone':
-      return `${event.type} ${event.role} ${event.summary}`;
+      return (
+        `${event.type} ${event.role} ${event.summary}` +
+        `${typeof event.durationMs === 'number' ? ` durationMs ${event.durationMs}` : ''}`
+      );
     case 'planReview':
       return (
         `${event.type} total ${event.review.total} done ${event.review.done} ` +

@@ -9,6 +9,7 @@
 // orchestration is testable without the real knowledge base.
 
 import { searchKnowledgeChunks} from './builtinTools';
+import { measureSubAgentDuration } from './subAgentTiming';
 import type { TraceEvent} from './types';
 
 export type SubAgentRole = 'researcher' | 'writer';
@@ -60,20 +61,23 @@ export async function runMultiAgent(
 topic: string,
 onEvent?: (event: TraceEvent) => void,
 search: SearchFn = (query) => searchKnowledgeChunks(query),
+now: () => number = () => performance.now(),
 ): Promise<MultiAgentResult> {
 const clean = topic.trim();
 const tasks = delegateTasks(clean);
 if (tasks.length === 0) throw new Error('任务主题不能为空');
 
 const researchTask = tasks[0];
+const researchStartedAt = now();
 onEvent?.({ type: 'subAgentStarted', role: researchTask.role, instruction: researchTask.instruction});
 const findings: ResearchFinding[] = search(clean).map((h) => ({ title: h.title, text: h.text}));
-onEvent?.({ type: 'subAgentDone', role: 'researcher', summary: `找到 ${findings.length} 条资料`});
+onEvent?.({ type: 'subAgentDone', role: 'researcher', summary: `找到 ${findings.length} 条资料`, durationMs: measureSubAgentDuration(researchStartedAt, now())});
 
 const writerTask = tasks[1];
+const writerStartedAt = now();
 onEvent?.({ type: 'subAgentStarted', role: writerTask.role, instruction: writerTask.instruction});
 const draft = composeDraft(clean, findings);
-onEvent?.({ type: 'subAgentDone', role: 'writer', summary: `已成文 ${draft.length} 字`});
+onEvent?.({ type: 'subAgentDone', role: 'writer', summary: `已成文 ${draft.length} 字`, durationMs: measureSubAgentDuration(writerStartedAt, now())});
 
 return { topic: clean, tasks, findings, draft};
 }

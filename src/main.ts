@@ -50,6 +50,7 @@ import {
 import { formatPlanReview } from './agent/planReview';
 import { computeRunStats, formatRunStats } from './agent/stats';
 import { formatSubAgentCostSummary, includeSubAgentSteps } from './agent/subAgentCost';
+import { formatSubAgentDuration } from './agent/subAgentTiming';
 import { formatToolDuration } from './agent/toolTiming';
 import { BUILTIN_PROMPT_TEMPLATES } from './agent/templates';
 import { preserveInterruptedStream } from './agent/streamTrace';
@@ -503,7 +504,7 @@ function addTrace(event: TraceEvent): void {
       div.innerHTML = `<span class="t-tag model">子 Agent</span> ${escapeHtml(event.role)} 开始：${escapeHtml(event.instruction)}`;
       break;
     case 'subAgentDone':
-      div.innerHTML = `<span class="t-tag final">子 Agent</span> ${escapeHtml(event.role)} 完成：${escapeHtml(event.summary)}`;
+      div.innerHTML = `<span class="t-tag final">子 Agent</span> ${escapeHtml(event.role)} 完成：${escapeHtml(event.summary)} · ${escapeHtml(formatSubAgentDuration(event.durationMs))}`;
       break;
     case 'memoryCompressed':
       div.innerHTML =

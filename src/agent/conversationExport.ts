@@ -7,6 +7,7 @@
 import { formatBudgetAlert } from './budget';
 import { formatPlanReview } from './planReview';
 import { formatRunStats } from './stats';
+import { formatSubAgentDuration } from './subAgentTiming';
 import { formatToolDuration } from './toolTiming';
 import type { TraceEvent } from './types';
 
@@ -60,7 +61,10 @@ function renderTraceEvent(event: TraceEvent, index: number): string {
     case 'subAgentStarted':
       return `${n}. **子 Agent**：${event.role} 开始：${event.instruction}`;
     case 'subAgentDone':
-      return `${n}. **子 Agent**：${event.role} 完成：${event.summary}`;
+      return (
+        `${n}. **子 Agent**：${event.role} 完成：${event.summary}` +
+        `${typeof event.durationMs === 'number' ? ` · ${formatSubAgentDuration(event.durationMs)}` : ''}`
+      );
     case 'planReview':
       return `${n}. **计划回看**：${formatPlanReview(event.review)}`;
     case 'textDelta':

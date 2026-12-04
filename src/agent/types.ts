@@ -114,7 +114,14 @@ export type TraceEvent =
   | { type: 'planCreated'; steps: string[] }
   | { type: 'planStepDone'; index: number; title: string }
   | { type: 'subAgentStarted'; role: 'researcher' | 'writer'; instruction: string }
-  | { type: 'subAgentDone'; role: 'researcher' | 'writer'; summary: string }
+  | {
+      type: 'subAgentDone';
+      role: 'researcher' | 'writer';
+      summary: string;
+      /** How long this sub-agent took in milliseconds (Day 34).
+       *  Optional so traces recorded before Day 34 remain valid. */
+      durationMs?: number;
+    }
   | { type: 'planReview'; review: PlanReview }
   | {
       type: 'textDelta';

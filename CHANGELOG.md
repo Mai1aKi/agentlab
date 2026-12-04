@@ -1,5 +1,14 @@
 # CHANGELOG · AgentLab 的生长记录
 
+## Day 34 — 2026-12-03
+
+子 Agent 耗时统计：每个子 Agent 的完成事件标注本次耗时。
+
+- 耗时模块（`src/agent/subAgentTiming.ts`）：复用 Day 20 工具计时的消毒 / 测量 / 格式化（坏值归零、小数取整、时钟倒退按 0 计）；`collectSubAgentDurations` 按轨迹顺序收集已完成子 Agent 的角色与耗时（只开始未完成的不算、无耗时字段的旧轨迹按 0 ms）；`formatSubAgentTimingSummary` 渲染一行各角色耗时汇总（无已完成子 Agent 时明说暂无）
+- 类型与协作（`src/agent/types.ts` + `src/agent/multiAgent.ts`）：`subAgentDone` 事件新增可选 `durationMs`（旧轨迹仍合法）；`runMultiAgent` 新增可注入时钟参数（默认 `performance.now`），researcher 与 writer 各自从开始计时、完成事件带上本次耗时，事件顺序与小结文案不变
+- 控制台与导出（`src/main.ts` + `src/agent/conversationExport.ts` + `src/agent/traceSearch.ts`）：轨迹面板的子 Agent 完成行在小结后标注「耗时 X ms」；对话导出同步标注（旧轨迹无此字段时不标注）；轨迹搜索的可搜文本带上 `durationMs` 数值
+- 单元测试新增 6 个（共 243 个）：耗时消毒、起止测量与时钟倒退归零、一行格式化与缺失耗时回落、按序收集已完成耗时与旧事件 0 ms、一行汇总两态、注入时钟下 researcher 30 ms / writer 50 ms 分别钉住
+
 ## Day 33 — 2026-12-02
 
 回放速度切换：轨迹回放可切换 0.5× / 1× / 2× 速度。
