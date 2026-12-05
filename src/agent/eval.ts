@@ -4,6 +4,7 @@
 // runner, so tests can use stubs and the console can use the real
 // Agent + MockModel with zero API cost.
 
+import { isOverEvalStepLimit, sanitizeEvalStepLimit } from './evalStepLimit';
 import type { TraceEvent } from './types';
 
 export interface EvalTask {
@@ -12,6 +13,10 @@ export interface EvalTask {
   /** The exact tool names a correct run must call, in order.
    *  An empty list means the task should be answered with no tools. */
   expectedTools: string[];
+  /** Day 35 · Optional maximum steps for this task. A run taking
+   *  more steps than this fails even if its tool calls were right.
+   *  Missing or malformed values mean no limit. */
+  maxSteps?: number;
 }
 
 export interface EvalCaseResult {
@@ -20,10 +25,14 @@ export interface EvalCaseResult {
   expectedTools: string[];
   actualTools: string[];
   /** True only when the called tools match the expected ones exactly,
-   *  in name and order. */
+   *  in name and order, and the run stayed within the step limit. */
   correct: boolean;
   steps: number;
   toolCalls: number;
+  /** Day 35 · The task's sanitized step limit, when it set one. */
+  maxSteps?: number;
+  /** Day 35 · True when the run took more steps than the limit. */
+  overStepLimit?: boolean;
 }
 
 export interface EvalSummary {
@@ -39,11 +48,16 @@ export interface EvalSummary {
 /** The built-in task set: one task per behaviour the demo model is
  *  supposed to have — single tool, combined tools, and no tool. */
 export const BUILTIN_EVAL_TASKS: EvalTask[] = [
-  { id: 'calc', prompt: '计算 12 * 8', expectedTools: ['calculator'] },
-  { id: 'clock', prompt: '现在几点了？', expectedTools: ['clock'] },
-  { id: 'kb', prompt: '什么是 Embedding？', expectedTools: ['kb_search'] },
-  { id: 'combo', prompt: '计算 3 + 4，现在几点了？', expectedTools: ['calculator', 'clock'] },
-  { id: 'direct', prompt: '你好，你能做什么？', expectedTools: [] },
+  { id: 'calc', prompt: '计算 12 * 8', expectedTools: ['calculator'], maxSteps: 2 },
+  { id: 'clock', prompt: '现在几点了？', expectedTools: ['clock'], maxSteps: 2 },
+  { id: 'kb', prompt: '什么是 Embedding？', expectedTools: ['kb_search'], maxSteps: 2 },
+  {
+    id: 'combo',
+    prompt: '计算 3 + 4，现在几点了？',
+    expectedTools: ['calculator', 'clock'],
+    maxSteps: 3,
+  },
+  { id: 'direct', prompt: '你好，你能做什么？', expectedTools: [], maxSteps: 1 },
 ];
 
 /** Tool names actually called during a run, in execution order. */
@@ -60,17 +74,21 @@ export function evaluateRun(
   steps: number,
 ): EvalCaseResult {
   const actualTools = extractCalledTools(trace);
-  const correct =
+  const toolsCorrect =
     actualTools.length === task.expectedTools.length &&
     actualTools.every((name, i) => name === task.expectedTools[i]);
+  const maxSteps = sanitizeEvalStepLimit(task.maxSteps);
+  const overStepLimit = isOverEvalStepLimit(steps, maxSteps);
   return {
     id: task.id,
     prompt: task.prompt,
     expectedTools: [...task.expectedTools],
     actualTools,
-    correct,
+    correct: toolsCorrect && !overStepLimit,
     steps,
     toolCalls: actualTools.length,
+    ...(maxSteps === undefined ? {} : { maxSteps }),
+    overStepLimit,
   };
 }
 
@@ -114,7 +132,9 @@ export function formatEvalReport(
 ): string {
   const lines = results.map(
     (r) =>
-      `- ${r.correct ? '✓' : '✗'} ${r.id}：「${r.prompt}」工具 ${r.actualTools.join(' + ') || '（无）'} · ${r.steps} 步`,
+      `- ${r.correct ? '✓' : '✗'} ${r.id}：「${r.prompt}」工具 ${r.actualTools.join(' + ') || '（无）'} · ${r.steps} 步${
+        r.overStepLimit ? ` · 超过步数上限 ${r.maxSteps} 步` : ''
+      }`,
   );
   const pct = `${Math.round(summary.toolCallAccuracy * 100)}%`;
   return [

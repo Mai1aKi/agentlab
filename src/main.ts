@@ -566,7 +566,7 @@ function renderEvalFocus(): void {
   const visible = filterEvalResults(lastEvalBatch.results, evalFocusMode);
   const lines = visible.map(
     (r) =>
-      `<div>${r.correct ? '✓' : '✗'} ${escapeHtml(r.id)}：「${escapeHtml(r.prompt)}」工具 ${escapeHtml(r.actualTools.join(' + ') || '（无）')} · ${r.steps} 步</div>`,
+      `<div>${r.correct ? '✓' : '✗'} ${escapeHtml(r.id)}：「${escapeHtml(r.prompt)}」工具 ${escapeHtml(r.actualTools.join(' + ') || '（无）')} · ${r.steps} 步${r.overStepLimit ? ` · 超过步数上限 ${r.maxSteps} 步` : ''}</div>`,
   );
   evalFocusEl.innerHTML =
     `<div class="cost-comparison-title">${escapeHtml(formatEvalFocusSummary(lastEvalBatch.results, evalFocusMode))}</div>` +

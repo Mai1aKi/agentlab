@@ -1,5 +1,14 @@
 # CHANGELOG · AgentLab 的生长记录
 
+## Day 35 — 2026-12-04
+
+评测步数上限：评测任务可设最大步数，超限判未通过。
+
+- 步数上限模块（`src/agent/evalStepLimit.ts`）：纯函数——`sanitizeEvalStepLimit` 只认正的有限数（小数向下取整），缺失 / 非正 / 非数字一律视为未设上限，坏配置不会把所有任务误判失败；`sanitizeEvalSteps` 把实际步数消毒为非负整数（坏值归零）；`isOverEvalStepLimit` 严格超过才算超限，恰好等于上限仍通过；`formatEvalStepLimitSummary` 渲染一行未设上限 / 未超 / 已超三态
+- 评测评分（`src/agent/eval.ts`）：`EvalTask` 新增可选 `maxSteps`，`EvalCaseResult` 新增 `maxSteps` 与 `overStepLimit`；`evaluateRun` 改为工具调用全对且未超步数上限才算通过；内置 5 个任务各设上限（单工具 2 步、组合 3 步、直答 1 步，与演示模型的实际步数对齐）；跑批报告里超限任务的行尾标注「超过步数上限 X 步」
+- 控制台与导出（`src/main.ts` + `src/agent/evalExport.ts`）：评测聚焦列表的超限任务同步标注超过的上限；评测报告 Markdown 的结果列对超限任务写明「未通过（超过步数上限 X 步）」，与工具答错的未通过区分开
+- 单元测试新增 7 个（共 250 个）：上限消毒（取整 / 坏值视为未设）、步数消毒、恰达上限不算超与无上限不判超、工具全对但超限判未通过、未设 / 坏上限时只按工具判、一行汇总三态、内置任务都带上限且真实演示模型跑批仍全数通过且无一超限
+
 ## Day 34 — 2026-12-03
 
 子 Agent 耗时统计：每个子 Agent 的完成事件标注本次耗时。

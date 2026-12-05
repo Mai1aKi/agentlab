@@ -52,7 +52,7 @@ export function formatEvalReportMarkdown(
   );
   results.forEach((r, i) => {
     lines.push(
-      `| ${i + 1} | ${cell(r.id)} | ${cell(r.prompt)} | ${cell(toolList(r.expectedTools))} | ${cell(toolList(r.actualTools))} | ${r.steps} | ${r.correct ? '✓ 通过' : '✗ 未通过'} |`,
+      `| ${i + 1} | ${cell(r.id)} | ${cell(r.prompt)} | ${cell(toolList(r.expectedTools))} | ${cell(toolList(r.actualTools))} | ${r.steps} | ${r.correct ? '✓ 通过' : r.overStepLimit ? `✗ 未通过（超过步数上限 ${r.maxSteps} 步）` : '✗ 未通过'} |`,
     );
   });
   return lines.join('\n');
