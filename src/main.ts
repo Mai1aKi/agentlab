@@ -55,6 +55,7 @@ import { formatToolDuration } from './agent/toolTiming';
 import { BUILTIN_PROMPT_TEMPLATES } from './agent/templates';
 import { preserveInterruptedStream } from './agent/streamTrace';
 import { formatToolCallPreview } from './agent/toolPreview';
+import { formatKbPreviewSummary, makeKbPreview } from './agent/kbPreview';
 import { createReplay, parseTrace, serializeTrace } from './agent/trace';
 import {
   createReplayState,
@@ -477,11 +478,21 @@ function addTrace(event: TraceEvent): void {
             .join('');
       }
       break;
-    case 'toolResult':
+    case 'toolResult': {
+      // Day 36 · kb_search hits are shown as a short preview first;
+      // a long result can be expanded in place to the full fragment
+      // text (the original result is kept untouched inside <details>).
+      const kbPreview =
+        event.call.name === 'kb_search' && !event.isError ? makeKbPreview(event.result) : null;
       div.innerHTML =
         `<span class="t-tag ${event.isError ? 'error' : 'tool'}">工具结果</span> ` +
-        `<code>${escapeHtml(event.call.name)}</code> ${escapeHtml(formatToolDuration(event.durationMs))}<pre>${escapeHtml(event.result)}</pre>`;
+        `<code>${escapeHtml(event.call.name)}</code> ${escapeHtml(formatToolDuration(event.durationMs))}` +
+        (kbPreview && kbPreview.truncated
+          ? `<div>${escapeHtml(formatKbPreviewSummary(kbPreview))}</div><pre>${escapeHtml(kbPreview.preview)}</pre>` +
+            `<details><summary>展开看全文</summary><pre>${escapeHtml(kbPreview.fullText)}</pre></details>`
+          : `<pre>${escapeHtml(event.result)}</pre>`);
       break;
+    }
     case 'toolRetry':
       div.innerHTML =
         `<span class="t-tag error">工具重试</span> ` +
