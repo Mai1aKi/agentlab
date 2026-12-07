@@ -1,5 +1,14 @@
 # CHANGELOG · AgentLab 的生长记录
 
+## Day 37 — 2026-12-06
+
+轨迹自动滚动开关：轨迹回放时可暂停面板自动滚动。
+
+- 自动滚动模块（`src/agent/traceAutoScroll.ts`）：纯函数——`normalizeAutoScroll` 默认开、只有显式 `false` 才关，缺失 / 非布尔等坏值一律回落开，坏配置不会把面板冻在意外状态；`shouldAutoScroll` 决定新轨迹条目是否滚动入视；`toggleAutoScroll` 先消毒再翻转；`formatAutoScrollSummary` 渲染一行开 / 关两态说明
+- 控制台（`src/main.ts` + `index.html`）：回放控制行新增「自动滚动：开 / 关」切换按钮（`aria-pressed` 同步、悬停提示为一行汇总）；`addTrace` 只在开关打开时才 `scrollIntoView`，关掉后回放与实时运行的新条目都不再抢滚动，读者可停在早先步骤慢慢看；轨迹数据、筛选与搜索不变
+- ROADMAP 清单只剩 2 件未完成，按规则补 5 件新的小条目（Day 39–43：轨迹导出文件名带日期 / 知识库文档计数 / 评测结果搜索 / 流式字数统计 / 子 Agent 结果复制）
+- 单元测试新增 4 个（共 261 个）：默认开与只有显式 false 才关、是否滚动的判定、翻转（含坏值按开处理与来回翻转）、一行汇总两态与坏值回落
+
 ## Day 36 — 2026-12-05
 
 知识库片段预览：kb_search 命中片段可展开看全文。

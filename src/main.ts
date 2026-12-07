@@ -54,6 +54,11 @@ import { formatSubAgentDuration } from './agent/subAgentTiming';
 import { formatToolDuration } from './agent/toolTiming';
 import { BUILTIN_PROMPT_TEMPLATES } from './agent/templates';
 import { preserveInterruptedStream } from './agent/streamTrace';
+import {
+  formatAutoScrollSummary,
+  shouldAutoScroll,
+  toggleAutoScroll,
+} from './agent/traceAutoScroll';
 import { formatToolCallPreview } from './agent/toolPreview';
 import { formatKbPreviewSummary, makeKbPreview } from './agent/kbPreview';
 import { createReplay, parseTrace, serializeTrace } from './agent/trace';
@@ -137,6 +142,24 @@ const replayControlsEl = document.getElementById('replay-controls') as HTMLDivEl
 const replayToggleBtn = document.getElementById('replay-toggle-btn') as HTMLButtonElement | null;
 const replayStepBtn = document.getElementById('replay-step-btn') as HTMLButtonElement | null;
 const replayStatusEl = document.getElementById('replay-status') as HTMLSpanElement | null;
+const traceAutoScrollBtn = document.getElementById('trace-autoscroll-btn') as HTMLButtonElement | null;
+
+/** Day 37 · Trace auto-scroll: on by default; turning it off keeps
+ *  the panel where the reader left it during replay / live runs. */
+let traceAutoScroll = true;
+
+function renderTraceAutoScroll(): void {
+  if (!traceAutoScrollBtn) return;
+  traceAutoScrollBtn.textContent = traceAutoScroll ? '自动滚动：开' : '自动滚动：关';
+  traceAutoScrollBtn.setAttribute('aria-pressed', String(traceAutoScroll));
+  traceAutoScrollBtn.title = formatAutoScrollSummary(traceAutoScroll);
+}
+
+traceAutoScrollBtn?.addEventListener('click', () => {
+  traceAutoScroll = toggleAutoScroll(traceAutoScroll);
+  renderTraceAutoScroll();
+});
+renderTraceAutoScroll();
 
 /** UI v6 · Progressive disclosure: secondary controls (prompt
  *  templates + tool toggles on the left, export / import / clear
@@ -547,7 +570,9 @@ function addTrace(event: TraceEvent): void {
   }
   traceEl.appendChild(div);
   applyTraceFilter();
-  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  if (shouldAutoScroll(traceAutoScroll)) {
+    div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
 }
 
 /** Day 27 · The most recent eval-bench batch, kept so its report
@@ -797,6 +822,7 @@ let replaySpeed: ReplaySpeed = 1;
 
 function renderReplayControls(): void {
   if (!replayControlsEl || !replayState) return;
+  renderTraceAutoScroll();
   replayControlsEl.hidden = false;
   if (replayStatusEl) {
     replayStatusEl.textContent = `${formatReplayStatus(replayState)} · ${formatReplaySpeed(replaySpeed)}`;
