@@ -59,6 +59,11 @@ import {
   shouldAutoScroll,
   toggleAutoScroll,
 } from './agent/traceAutoScroll';
+import {
+  copyableAnswerText,
+  formatAnswerCopyLabel,
+  formatAnswerCopySummary,
+} from './agent/answerCopy';
 import { formatToolCallPreview } from './agent/toolPreview';
 import { formatKbPreviewSummary, makeKbPreview } from './agent/kbPreview';
 import { createReplay, parseTrace, serializeTrace } from './agent/trace';
@@ -398,6 +403,30 @@ function persistSession(): void {
   }
 }
 
+/** Day 38 · One-click copy on answer bubbles: the button copies
+ *  the original answer text (not the rendered HTML) via the
+ *  clipboard API and reports the outcome in the status line. */
+function addAnswerCopyButton(bubble: HTMLDivElement, text: string): void {
+  const copyText = copyableAnswerText(text);
+  if (copyText === null) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'chip chip-sm answer-copy-btn';
+  btn.textContent = formatAnswerCopyLabel(copyText);
+  btn.title = formatAnswerCopySummary(copyText);
+  btn.addEventListener('click', () => {
+    void navigator.clipboard
+      .writeText(copyText)
+      .then(() => {
+        statusEl.textContent = formatAnswerCopySummary(copyText);
+      })
+      .catch(() => {
+        statusEl.textContent = '复制失败：浏览器剪贴板不可用。';
+      });
+  });
+  bubble.appendChild(btn);
+}
+
 function renderBubble(role: 'user' | 'assistant', text: string): void {
   const div = document.createElement('div');
   div.className = `bubble ${role}`;
@@ -406,6 +435,7 @@ function renderBubble(role: 'user' | 'assistant', text: string): void {
   // literal.
   if (role === 'assistant') div.innerHTML = renderMarkdown(text);
   else div.textContent = text;
+  if (role === 'assistant') addAnswerCopyButton(div, text);
   chatEl.appendChild(div);
   div.scrollIntoView({ behavior: 'smooth', block: 'end' });
 }
@@ -726,6 +756,7 @@ async function runTask(text: string): Promise<void> {
       chatLog.push({ role: 'assistant', text: result.finalText });
       persistSession();
       stream.el.innerHTML = renderMarkdown(result.finalText);
+      addAnswerCopyButton(stream.el, result.finalText);
     } else addBubble('assistant', result.finalText);
     statusEl.textContent = `模型：${model.name} · 步数：${result.steps} · 耗时 ${(performance.now() - started).toFixed(0)} ms`;
   } catch (e) {

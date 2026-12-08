@@ -293,6 +293,9 @@ select:focus, input[type="text"]:focus, input[type="password"]:focus {
   border-bottom-left-radius: 4px;
 }
 
+/* Day 38 · one-click copy sits quietly under the answer text */
+.bubble.assistant .answer-copy-btn { display: block; margin-top: 8px; }
+
 /* rendered markdown inside assistant bubbles */
 .bubble.assistant { white-space: normal; }
 .bubble.assistant .md-p { margin: 0 0 8px; }
