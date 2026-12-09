@@ -67,6 +67,7 @@ import {
 import { formatToolCallPreview } from './agent/toolPreview';
 import { formatKbPreviewSummary, makeKbPreview } from './agent/kbPreview';
 import { createReplay, parseTrace, serializeTrace } from './agent/trace';
+import { traceExportFileName } from './agent/traceExportName';
 import {
   createReplayState,
   formatReplaySpeed,
@@ -789,10 +790,10 @@ exportTraceBtn.addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'agentlab-trace.json';
+  a.download = traceExportFileName();
   a.click();
   URL.revokeObjectURL(url);
-  statusEl.textContent = `已导出轨迹：${lastTrace.length} 个事件`;
+  statusEl.textContent = `已导出轨迹：${lastTrace.length} 个事件 · ${a.download}`;
 });
 
 exportConversationBtn.addEventListener('click', () => {

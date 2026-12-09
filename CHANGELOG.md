@@ -1,5 +1,13 @@
 # CHANGELOG · AgentLab 的生长记录
 
+## Day 39 — 2026-12-08
+
+轨迹导出文件名带日期：导出文件名带上当天日期方便归档。
+
+- 文件名模块（`src/agent/traceExportName.ts`）：纯函数——`traceExportDateStamp` 把导出时刻渲染为 UTC 的 `YYYY-MM-DD`（与轨迹文件内的 ISO `exportedAt` 戳同口径，零填充），可接受 Date / ISO 字符串 / 时间戳，坏日期一律回落 epoch 日 `1970-01-01`，不会把 “Invalid Date” 写进文件名；`traceExportFileName` 拼出 `agentlab-trace-YYYY-MM-DD.json`；`formatTraceExportSummary` 渲染一行导出文件名说明
+- 控制台（`src/main.ts`）：轨迹导出按钮的下载名改走 `traceExportFileName()`，同一天多次导出同名、跨天自动分开归档，不再互相覆盖同一个 `agentlab-trace.json`；状态栏同步报事件数与实际文件名；轨迹内容、导入回放与对话 / 评测导出文件名不变
+- 单元测试新增 5 个（共 271 个）：Date 的 UTC 日期戳与零填充、ISO 字符串与时间戳同口径、带日期文件名拼接、坏日期回落 epoch 日、一行汇总与无参默认今天的文件名形状
+
 ## Day 38 — 2026-12-07
 
 回答一键复制：最终回答气泡可一键复制原文。
