@@ -64,6 +64,8 @@ import {
   formatAnswerCopyLabel,
   formatAnswerCopySummary,
 } from './agent/answerCopy';
+import { countKbDocuments, formatKbCountSummary } from './agent/kbCount';
+import { KNOWLEDGE_BASE, listCustomKnowledge } from './agent/builtinTools';
 import { formatToolCallPreview } from './agent/toolPreview';
 import { formatKbPreviewSummary, makeKbPreview } from './agent/kbPreview';
 import { createReplay, parseTrace, serializeTrace } from './agent/trace';
@@ -149,6 +151,19 @@ const replayToggleBtn = document.getElementById('replay-toggle-btn') as HTMLButt
 const replayStepBtn = document.getElementById('replay-step-btn') as HTMLButtonElement | null;
 const replayStatusEl = document.getElementById('replay-status') as HTMLSpanElement | null;
 const traceAutoScrollBtn = document.getElementById('trace-autoscroll-btn') as HTMLButtonElement | null;
+const kbCountEl = document.getElementById('kb-count') as HTMLDivElement | null;
+
+/** Day 40 · Knowledge-base count: show how many built-in and
+ *  imported documents (and chunks) kb_search actually searches.
+ *  Refreshed on every trace event so a kb_import during a run is
+ *  reflected as soon as its result lands. */
+function renderKbCount(): void {
+  if (!kbCountEl) return;
+  kbCountEl.textContent = formatKbCountSummary(
+    countKbDocuments(KNOWLEDGE_BASE, listCustomKnowledge()),
+  );
+}
+renderKbCount();
 
 /** Day 37 · Trace auto-scroll: on by default; turning it off keeps
  *  the panel where the reader left it during replay / live runs. */
@@ -490,6 +505,7 @@ function renderSubAgentGroups(): void {
 }
 
 function addTrace(event: TraceEvent): void {
+  renderKbCount();
   if (event.type === 'user') {
     subAgentEvents = [];
     collapsedSubAgentRoles = [];
