@@ -14,6 +14,7 @@ import {
   normalizeEvalFocus,
   type EvalFocusMode,
 } from './agent/evalFocus';
+import { formatEvalSearchSummary, searchEvalResults } from './agent/evalSearch';
 import { MockModel } from './agent/mockModel';
 import { runMultiAgent } from './agent/multiAgent';
 import { OpenAiCompatibleModel } from './agent/openaiModel';
@@ -142,6 +143,7 @@ const traceSummaryEl = document.getElementById('trace-summary') as HTMLSpanEleme
 const costComparisonEl = document.getElementById('cost-comparison') as HTMLDivElement;
 const runComparisonEl = document.getElementById('run-comparison') as HTMLDivElement | null;
 const evalFocusEl = document.getElementById('eval-focus') as HTMLDivElement | null;
+const evalSearchInputEl = document.getElementById('eval-search-input') as HTMLInputElement | null;
 const subAgentGroupsEl = document.getElementById('subagent-groups') as HTMLDivElement | null;
 const traceSearchInputEl = document.getElementById('trace-search-input') as HTMLInputElement | null;
 const traceSearchCountEl = document.getElementById('trace-search-count') as HTMLSpanElement | null;
@@ -631,6 +633,10 @@ let lastEvalBatch: { results: EvalCaseResult[]; summary: EvalSummary } | null = 
  *  the panel shows — everything, or only the tasks that failed. */
 let evalFocusMode: EvalFocusMode = 'all';
 
+/** Day 41 · Eval result search: keyword narrowing the focused
+ *  slice of the last batch; blank shows the whole slice. */
+let evalSearchQuery = '';
+
 function renderEvalFocus(): void {
   if (!evalFocusEl) return;
   for (const btn of Array.from(
@@ -646,14 +652,24 @@ function renderEvalFocus(): void {
     evalFocusEl.innerHTML = '';
     return;
   }
-  const visible = filterEvalResults(lastEvalBatch.results, evalFocusMode);
+  const focused = filterEvalResults(lastEvalBatch.results, evalFocusMode);
+  const visible = searchEvalResults(focused, evalSearchQuery);
   const lines = visible.map(
     (r) =>
       `<div>${r.correct ? '✓' : '✗'} ${escapeHtml(r.id)}：「${escapeHtml(r.prompt)}」工具 ${escapeHtml(r.actualTools.join(' + ') || '（无）')} · ${r.steps} 步${r.overStepLimit ? ` · 超过步数上限 ${r.maxSteps} 步` : ''}</div>`,
   );
+  const searchLine = evalSearchQuery.trim()
+    ? `<div>${escapeHtml(formatEvalSearchSummary(focused, evalSearchQuery))}</div>`
+    : '';
+  const emptyLine =
+    visible.length === 0 && evalSearchQuery.trim()
+      ? '<div>没有命中的任务，换个关键词试试。</div>'
+      : '';
   evalFocusEl.innerHTML =
     `<div class="cost-comparison-title">${escapeHtml(formatEvalFocusSummary(lastEvalBatch.results, evalFocusMode))}</div>` +
-    lines.join('');
+    searchLine +
+    lines.join('') +
+    emptyLine;
   evalFocusEl.hidden = false;
 }
 
@@ -665,6 +681,11 @@ for (const btn of Array.from(
     renderEvalFocus();
   });
 }
+
+evalSearchInputEl?.addEventListener('input', () => {
+  evalSearchQuery = evalSearchInputEl.value;
+  renderEvalFocus();
+});
 
 let running = false;
 async function runTask(text: string): Promise<void> {
