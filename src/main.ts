@@ -54,6 +54,10 @@ import { formatSubAgentCostSummary, includeSubAgentSteps } from './agent/subAgen
 import { formatSubAgentDuration } from './agent/subAgentTiming';
 import { formatToolDuration } from './agent/toolTiming';
 import { BUILTIN_PROMPT_TEMPLATES } from './agent/templates';
+import {
+  advanceStreamCharCount,
+  formatStreamCharCount,
+} from './agent/streamCharCount';
 import { preserveInterruptedStream } from './agent/streamTrace';
 import {
   formatAutoScrollSummary,
@@ -471,6 +475,12 @@ function addBubble(role: 'user' | 'assistant', text: string): void {
 let subAgentEvents: SubAgentTraceEvent[] = [];
 let collapsedSubAgentRoles: string[] = [];
 
+/** Day 42 · Stream character count: characters streamed so far in
+ *  the current trace, so each fragment card can annotate the
+ *  running total. A new run (a fresh `user` event, including the
+ *  first event of an imported replay) resets it to zero. */
+let streamCharsSoFar = 0;
+
 function renderSubAgentGroups(): void {
   if (!subAgentGroupsEl) return;
   const groups = groupSubAgentEvents(subAgentEvents);
@@ -511,6 +521,7 @@ function addTrace(event: TraceEvent): void {
   if (event.type === 'user') {
     subAgentEvents = [];
     collapsedSubAgentRoles = [];
+    streamCharsSoFar = 0;
     renderSubAgentGroups();
   } else if (event.type === 'subAgentStarted' || event.type === 'subAgentDone') {
     if (!subAgentEvents.some((e) => e.role === event.role)) {
@@ -597,11 +608,14 @@ function addTrace(event: TraceEvent): void {
     case 'planReview':
       div.innerHTML = `<span class="t-tag final">计划回看</span> ${escapeHtml(formatPlanReview(event.review))}`;
       break;
-    case 'textDelta':
+    case 'textDelta': {
+      const streamCount = advanceStreamCharCount(streamCharsSoFar, event.delta);
+      streamCharsSoFar = streamCount.totalChars;
       div.innerHTML =
-        `<span class="t-tag model">流式片段</span> 第 ${event.step} 步 · 第 ${event.index + 1} 片` +
+        `<span class="t-tag model">流式片段</span> 第 ${event.step} 步 · 第 ${event.index + 1} 片 · ${escapeHtml(formatStreamCharCount(streamCount))}` +
         `<pre>${escapeHtml(event.delta)}</pre>`;
       break;
+    }
     case 'runStats':
       // Run cost lives in the trace header summary, not as another
       // card competing with the steps (UI polish v5).
