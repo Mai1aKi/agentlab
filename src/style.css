@@ -296,6 +296,9 @@ select:focus, input[type="text"]:focus, input[type="password"]:focus {
 /* Day 38 · one-click copy sits quietly under the answer text */
 .bubble.assistant .answer-copy-btn { display: block; margin-top: 8px; }
 
+/* Day 43 · one-click copy sits quietly under the sub-agent summary */
+.trace-item .subagent-copy-btn { display: block; margin-top: 6px; }
+
 /* rendered markdown inside assistant bubbles */
 .bubble.assistant { white-space: normal; }
 .bubble.assistant .md-p { margin: 0 0 8px; }

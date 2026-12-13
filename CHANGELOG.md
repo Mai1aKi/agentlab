@@ -1,5 +1,13 @@
 # CHANGELOG · AgentLab 的生长记录
 
+## Day 43 — 2026-12-12
+
+子 Agent 结果复制：子 Agent 小结可一键复制原文。
+
+- 复制模块（`src/agent/subAgentCopy.ts`）：纯函数——`copyableSubAgentSummary` 只放行非空白的真实字符串且原样返回（Markdown 源码与首尾空白都不改写，复制的是子 Agent 小结原文而不是轨迹卡片上渲染的角色 / 耗时标注），空串 / 纯空白 / 非字符串一律返回 null，坏值不会把垃圾送上剪贴板；`canCopySubAgentSummary` 与之同口径；`normalizeSubAgentCopyRole` 把角色名修剪后用于标签，空白 / 非字符串回落「子 Agent」；`formatSubAgentCopyLabel` / `formatSubAgentCopySummary` 渲染带角色的按钮标签与一行汇总（已复制时带角色与字数、无内容时明说暂无）
+- 控制台（`src/main.ts` + `src/style.css`）：轨迹面板的子 Agent 完成卡片下方新增小号「复制 <角色> 小结」按钮，点击走剪贴板 API 写入小结原文，成功后状态栏报已复制的角色与字数、失败时明说剪贴板不可用；子 Agent 开始卡片与空小结不带按钮；轨迹数据、分组回看与导出格式不变
+- 单元测试新增 6 个（共 296 个）：小结原文原样（含 Markdown 与首尾空白）、空 / 纯空白 / 非字符串不可复制、可复制判定同口径、角色名修剪与坏角色回落、按钮标签带角色与无内容两态、一行汇总带角色与字数与无内容回落
+
 ## Day 42 — 2026-12-11
 
 流式字数统计：流式回答在轨迹里标注已生成字数。

@@ -69,6 +69,11 @@ import {
   formatAnswerCopyLabel,
   formatAnswerCopySummary,
 } from './agent/answerCopy';
+import {
+  copyableSubAgentSummary,
+  formatSubAgentCopyLabel,
+  formatSubAgentCopySummary,
+} from './agent/subAgentCopy';
 import { countKbDocuments, formatKbCountSummary } from './agent/kbCount';
 import { KNOWLEDGE_BASE, listCustomKnowledge } from './agent/builtinTools';
 import { formatToolCallPreview } from './agent/toolPreview';
@@ -449,6 +454,31 @@ function addAnswerCopyButton(bubble: HTMLDivElement, text: string): void {
   bubble.appendChild(btn);
 }
 
+/** Day 43 · One-click copy on sub-agent done cards: the button
+ *  copies the sub-agent's summary verbatim (not the role /
+ *  duration annotation around it) via the clipboard API and
+ *  reports the outcome in the status line. */
+function addSubAgentCopyButton(card: HTMLDivElement, role: string, summary: string): void {
+  const copyText = copyableSubAgentSummary(summary);
+  if (copyText === null) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'chip chip-sm subagent-copy-btn';
+  btn.textContent = formatSubAgentCopyLabel(role, copyText);
+  btn.title = formatSubAgentCopySummary(role, copyText);
+  btn.addEventListener('click', () => {
+    void navigator.clipboard
+      .writeText(copyText)
+      .then(() => {
+        statusEl.textContent = formatSubAgentCopySummary(role, copyText);
+      })
+      .catch(() => {
+        statusEl.textContent = '复制失败：浏览器剪贴板不可用。';
+      });
+  });
+  card.appendChild(btn);
+}
+
 function renderBubble(role: 'user' | 'assistant', text: string): void {
   const div = document.createElement('div');
   div.className = `bubble ${role}`;
@@ -599,6 +629,7 @@ function addTrace(event: TraceEvent): void {
       break;
     case 'subAgentDone':
       div.innerHTML = `<span class="t-tag final">子 Agent</span> ${escapeHtml(event.role)} 完成：${escapeHtml(event.summary)} · ${escapeHtml(formatSubAgentDuration(event.durationMs))}`;
+      addSubAgentCopyButton(div, event.role, event.summary);
       break;
     case 'memoryCompressed':
       div.innerHTML =
