@@ -75,6 +75,7 @@ import {
   formatSubAgentCopySummary,
 } from './agent/subAgentCopy';
 import { countKbDocuments, formatKbCountSummary } from './agent/kbCount';
+import { formatTraceEventCount } from './agent/traceEventCount';
 import { KNOWLEDGE_BASE, listCustomKnowledge } from './agent/builtinTools';
 import { formatToolCallPreview } from './agent/toolPreview';
 import { formatKbPreviewSummary, makeKbPreview } from './agent/kbPreview';
@@ -163,6 +164,7 @@ const replayStepBtn = document.getElementById('replay-step-btn') as HTMLButtonEl
 const replayStatusEl = document.getElementById('replay-status') as HTMLSpanElement | null;
 const traceAutoScrollBtn = document.getElementById('trace-autoscroll-btn') as HTMLButtonElement | null;
 const kbCountEl = document.getElementById('kb-count') as HTMLDivElement | null;
+const traceEventCountEl = document.getElementById('trace-event-count') as HTMLDivElement | null;
 
 /** Day 40 · Knowledge-base count: show how many built-in and
  *  imported documents (and chunks) kb_search actually searches.
@@ -262,6 +264,15 @@ function renderRunComparison(): void {
 
 /** The most recent run's trace, for export (Day 5). */
 let lastTrace: TraceEvent[] = [];
+
+/** Day 44 · Trace event count: the panel shows the current
+ *  trace's total event count. Refreshed on every trace event;
+ *  filtering / searching only hides items and never shrinks it. */
+function renderTraceEventCount(): void {
+  if (!traceEventCountEl) return;
+  traceEventCountEl.textContent = formatTraceEventCount(lastTrace);
+}
+renderTraceEventCount();
 
 /** Which trace events the panel currently shows (Day 16). Filtering
  *  only hides rendered items; `lastTrace` always keeps everything,
@@ -548,6 +559,7 @@ function renderSubAgentGroups(): void {
 
 function addTrace(event: TraceEvent): void {
   renderKbCount();
+  renderTraceEventCount();
   if (event.type === 'user') {
     subAgentEvents = [];
     collapsedSubAgentRoles = [];
