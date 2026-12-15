@@ -1,5 +1,13 @@
 # CHANGELOG · AgentLab 的生长记录
 
+## Day 45 — 2026-12-14
+
+成本表排序：成本对比表可按耗时从高到低排序。
+
+- 排序模块（`src/agent/costSort.ts`）：纯函数——`sortRunCostsByDuration` 按清洗后的耗时降序排、并列保持原先后、坏耗时按 0 沉底、非数组按空表计且不改原历史；`orderRunCosts` 按模式取行，坏模式回落时间顺序；`toggleCostSortMode` / `normalizeCostSortMode` 管模式切换，`formatCostSortLabel` / `formatCostSortSummary` 渲染按钮标签与当前顺序一行说明
+- 控制台（`src/main.ts`）：成本对比表标题新增排序切换按钮，默认按运行先后，点击切到耗时从高到低（最慢的运行置顶）再点切回；排序只是视图，历史记录仍按时间顺序保存，合计行不变
+- 单元测试新增 6 个（共 308 个）：降序且不改原数组、并列保序、坏耗时沉底、按模式取行与坏模式回落、模式归一与切换、标签与汇总两态
+
 ## Day 44 — 2026-12-13
 
 轨迹事件计数：轨迹面板显示当前轨迹的事件总数。

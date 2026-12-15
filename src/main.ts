@@ -29,6 +29,13 @@ import {
   type RunCostEntry,
 } from './agent/costComparison';
 import {
+  formatCostSortLabel,
+  formatCostSortSummary,
+  orderRunCosts,
+  toggleCostSortMode,
+  type CostSortMode,
+} from './agent/costSort';
+import {
   formatShortcutHint,
   resolveShortcutAction,
 } from './agent/shortcuts';
@@ -217,6 +224,11 @@ wireDisclosure('trace-tools-toggle', 'trace-tools-panel');
  *  produce no RunStats, so they stay out of the table. */
 let runCostHistory: RunCostEntry[] = [];
 
+/** Day 45 · Cost table order: chronological by default, or
+ *  duration-descending so the slowest run sits on top. Sorting is
+ *  only a view — `runCostHistory` keeps chronological order. */
+let costSortMode: CostSortMode = 'chronological';
+
 function renderCostComparison(): void {
   if (runCostHistory.length === 0) {
     costComparisonEl.hidden = true;
@@ -224,7 +236,7 @@ function renderCostComparison(): void {
     return;
   }
   const summary = summarizeRunCosts(runCostHistory);
-  const rows = runCostHistory
+  const rows = orderRunCosts(runCostHistory, costSortMode)
     .map(
       (entry, i) =>
         `<tr><td title="${escapeHtml(entry.label)}">${i + 1}. ${escapeHtml(entry.label)}</td>` +
@@ -233,13 +245,20 @@ function renderCostComparison(): void {
     )
     .join('');
   costComparisonEl.innerHTML =
-    `<div class="cost-comparison-title">历次运行对比 · 最近 ${summary.runs} 次</div>` +
+    `<div class="cost-comparison-title">历次运行对比 · 最近 ${summary.runs} 次 · ${formatCostSortSummary(costSortMode)} ` +
+    `<button type="button" id="cost-sort-toggle">${formatCostSortLabel(costSortMode)}</button></div>` +
     `<table><thead><tr><th>任务</th><th>步数</th><th>工具</th><th>失败</th><th>耗时</th></tr></thead>` +
     `<tbody>${rows}</tbody>` +
     `<tfoot><tr><td>合计 · 平均步数 ${summary.averageSteps.toFixed(1)} · 平均耗时 ${summary.averageDurationMs} ms</td>` +
     `<td>${summary.totalSteps}</td><td>${summary.totalToolCalls}</td>` +
     `<td>${summary.totalToolErrors}</td><td>${summary.totalDurationMs} ms</td></tr></tfoot></table>`;
   costComparisonEl.hidden = false;
+  document
+    .getElementById('cost-sort-toggle')
+    ?.addEventListener('click', () => {
+      costSortMode = toggleCostSortMode(costSortMode);
+      renderCostComparison();
+    });
 }
 
 /** Day 28 · Finished normal-run snapshots (task + final answer +
