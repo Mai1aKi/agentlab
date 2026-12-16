@@ -181,8 +181,12 @@ customEntries.push(entry);
 return { entry, chunkCount: chunkText(cleanContent).length };
 }
 
-export function clearCustomKnowledge(): void {
+/** Day 46 · Clear every imported document in one go (built-in
+ *  entries are never touched); returns how many were removed. */
+export function clearCustomKnowledge(): number {
+const cleared = customEntries.length;
 customEntries.length = 0;
+return cleared;
 }
 
 export function listCustomKnowledge(): KbEntry[] {

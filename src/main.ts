@@ -82,8 +82,17 @@ import {
   formatSubAgentCopySummary,
 } from './agent/subAgentCopy';
 import { countKbDocuments, formatKbCountSummary } from './agent/kbCount';
+import {
+  canClearCustomKnowledge,
+  formatKbClearLabel,
+  formatKbClearSummary,
+} from './agent/kbClear';
 import { formatTraceEventCount } from './agent/traceEventCount';
-import { KNOWLEDGE_BASE, listCustomKnowledge } from './agent/builtinTools';
+import {
+  KNOWLEDGE_BASE,
+  clearCustomKnowledge,
+  listCustomKnowledge,
+} from './agent/builtinTools';
 import { formatToolCallPreview } from './agent/toolPreview';
 import { formatKbPreviewSummary, makeKbPreview } from './agent/kbPreview';
 import { createReplay, parseTrace, serializeTrace } from './agent/trace';
@@ -171,6 +180,7 @@ const replayStepBtn = document.getElementById('replay-step-btn') as HTMLButtonEl
 const replayStatusEl = document.getElementById('replay-status') as HTMLSpanElement | null;
 const traceAutoScrollBtn = document.getElementById('trace-autoscroll-btn') as HTMLButtonElement | null;
 const kbCountEl = document.getElementById('kb-count') as HTMLDivElement | null;
+const kbClearBtn = document.getElementById('kb-clear-btn') as HTMLButtonElement | null;
 const traceEventCountEl = document.getElementById('trace-event-count') as HTMLDivElement | null;
 
 /** Day 40 · Knowledge-base count: show how many built-in and
@@ -178,12 +188,28 @@ const traceEventCountEl = document.getElementById('trace-event-count') as HTMLDi
  *  Refreshed on every trace event so a kb_import during a run is
  *  reflected as soon as its result lands. */
 function renderKbCount(): void {
-  if (!kbCountEl) return;
-  kbCountEl.textContent = formatKbCountSummary(
-    countKbDocuments(KNOWLEDGE_BASE, listCustomKnowledge()),
-  );
+  const custom = listCustomKnowledge();
+  if (kbCountEl) {
+    kbCountEl.textContent = formatKbCountSummary(
+      countKbDocuments(KNOWLEDGE_BASE, custom),
+    );
+  }
+  // Day 46 · The clear button follows the same refresh: enabled
+  // (with the count) only while imported documents exist.
+  if (kbClearBtn) {
+    kbClearBtn.textContent = formatKbClearLabel(custom);
+    kbClearBtn.disabled = !canClearCustomKnowledge(custom);
+  }
 }
 renderKbCount();
+
+/** Day 46 · One click clears every imported document; built-in
+ *  notes stay searchable and the count line refreshes at once. */
+kbClearBtn?.addEventListener('click', () => {
+  const cleared = clearCustomKnowledge();
+  renderKbCount();
+  statusEl.textContent = formatKbClearSummary(cleared);
+});
 
 /** Day 37 · Trace auto-scroll: on by default; turning it off keeps
  *  the panel where the reader left it during replay / live runs. */
