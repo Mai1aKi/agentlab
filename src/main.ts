@@ -62,6 +62,10 @@ import { formatSubAgentDuration } from './agent/subAgentTiming';
 import { formatToolDuration } from './agent/toolTiming';
 import { BUILTIN_PROMPT_TEMPLATES } from './agent/templates';
 import {
+  formatTemplateSearchSummary,
+  searchPromptTemplates,
+} from './agent/templateSearch';
+import {
   advanceStreamCharCount,
   formatStreamCharCount,
 } from './agent/streamCharCount';
@@ -1090,23 +1094,44 @@ for (const sample of SAMPLES) {
 // Day 15 · Prompt templates: clicking one only fills the input —
 // the user edits the {placeholders} first, then runs it. Templates
 // never run on click (that is what the sample tasks above do).
-for (const template of BUILTIN_PROMPT_TEMPLATES) {
-  const chip = document.createElement('button');
-  chip.type = 'button';
-  chip.className = 'chip';
-  chip.textContent = template.label;
-  chip.title = template.prompt;
-  chip.addEventListener('click', () => {
-    inputEl.value = template.prompt;
-    inputEl.focus();
-    // Select the first placeholder so editing starts right there.
-    const start = template.prompt.indexOf('{');
-    const end = template.prompt.indexOf('}');
-    if (start >= 0 && end > start) inputEl.setSelectionRange(start, end + 1);
-    statusEl.textContent = `已填入模板「${template.label}」，编辑后点运行。`;
-  });
-  templatesEl.appendChild(chip);
+// Day 47 · Template search: the keyword box filters which chips
+// are shown; a blank query shows the whole library again.
+const templateSearchInputEl = document.getElementById(
+  'template-search-input',
+) as HTMLInputElement | null;
+const templateSearchCountEl = document.getElementById(
+  'template-search-count',
+) as HTMLSpanElement | null;
+function renderTemplates(query: string): void {
+  templatesEl.replaceChildren();
+  for (const template of searchPromptTemplates(BUILTIN_PROMPT_TEMPLATES, query)) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = template.label;
+    chip.title = template.prompt;
+    chip.addEventListener('click', () => {
+      inputEl.value = template.prompt;
+      inputEl.focus();
+      // Select the first placeholder so editing starts right there.
+      const start = template.prompt.indexOf('{');
+      const end = template.prompt.indexOf('}');
+      if (start >= 0 && end > start) inputEl.setSelectionRange(start, end + 1);
+      statusEl.textContent = `已填入模板「${template.label}」，编辑后点运行。`;
+    });
+    templatesEl.appendChild(chip);
+  }
+  if (templateSearchCountEl) {
+    templateSearchCountEl.textContent = formatTemplateSearchSummary(
+      BUILTIN_PROMPT_TEMPLATES,
+      query,
+    );
+  }
 }
+renderTemplates('');
+templateSearchInputEl?.addEventListener('input', () => {
+  renderTemplates(templateSearchInputEl.value);
+});
 
 runBtn.addEventListener('click', () => {
   const value = inputEl.value;
