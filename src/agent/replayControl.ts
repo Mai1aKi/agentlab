@@ -89,6 +89,38 @@ export function formatReplaySpeed(speed: unknown): string {
   return `${normalizeReplaySpeed(speed)}×`;
 }
 
+export interface ReplayProgress {
+  shown: number;
+  total: number;
+  remaining: number;
+  percent: number;
+}
+
+/** Playback progress (Day 48): how many events have been shown out
+ *  of the total, how many remain, and the rounded percentage. The
+ *  state is re-sanitized through the same rules as the state
+ *  machine, so a bad or stale state can never report a position
+ *  past the total, a negative remainder, or a percent over 100;
+ *  an empty replay reports all zeros rather than dividing by 0. */
+export function replayProgress(state: ReplayState): ReplayProgress {
+  const safe = makeState(state?.total, state?.position, false);
+  const shown = safe.position;
+  const total = safe.total;
+  return {
+    shown,
+    total,
+    remaining: total - shown,
+    percent: total > 0 ? Math.round((shown / total) * 100) : 0,
+  };
+}
+
+/** One-line progress summary, e.g. `回放进度：已播 2/5（40%）· 还剩 3 个`. */
+export function formatReplayProgress(state: ReplayState): string {
+  const progress = replayProgress(state);
+  if (progress.total <= 0) return '回放进度：暂无事件';
+  return `回放进度：已播 ${progress.shown}/${progress.total}（${progress.percent}%）· 还剩 ${progress.remaining} 个`;
+}
+
 /** One-line playback status for the console. */
 export function formatReplayStatus(state: ReplayState): string {
   if (state.total <= 0) return '回放：暂无事件';

@@ -103,12 +103,14 @@ import { createReplay, parseTrace, serializeTrace } from './agent/trace';
 import { traceExportFileName } from './agent/traceExportName';
 import {
   createReplayState,
+  formatReplayProgress,
   formatReplaySpeed,
   formatReplayStatus,
   normalizeReplaySpeed,
   pauseReplay,
   playReplay,
   replayIntervalMs,
+  replayProgress,
   stepReplay,
   tickReplay,
   type ReplaySpeed,
@@ -182,6 +184,8 @@ const replayControlsEl = document.getElementById('replay-controls') as HTMLDivEl
 const replayToggleBtn = document.getElementById('replay-toggle-btn') as HTMLButtonElement | null;
 const replayStepBtn = document.getElementById('replay-step-btn') as HTMLButtonElement | null;
 const replayStatusEl = document.getElementById('replay-status') as HTMLSpanElement | null;
+const replayProgressEl = document.getElementById('replay-progress') as HTMLSpanElement | null;
+const replayProgressBarEl = document.getElementById('replay-progress-bar') as HTMLProgressElement | null;
 const traceAutoScrollBtn = document.getElementById('trace-autoscroll-btn') as HTMLButtonElement | null;
 const kbCountEl = document.getElementById('kb-count') as HTMLDivElement | null;
 const kbClearBtn = document.getElementById('kb-clear-btn') as HTMLButtonElement | null;
@@ -1002,6 +1006,11 @@ function renderReplayControls(): void {
   if (replayStatusEl) {
     replayStatusEl.textContent = `${formatReplayStatus(replayState)} · ${formatReplaySpeed(replaySpeed)}`;
   }
+  // Day 48 · Replay progress: shown / total, percent and a bar,
+  // refreshed on every render so play, pause and single-step all
+  // move it; the pure replayProgress helper owns the math.
+  if (replayProgressEl) replayProgressEl.textContent = formatReplayProgress(replayState);
+  if (replayProgressBarEl) replayProgressBarEl.value = replayProgress(replayState).percent;
   for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-replay-speed]')) {
     btn.setAttribute('aria-pressed', String(normalizeReplaySpeed(Number(btn.dataset.replaySpeed)) === replaySpeed));
   }
