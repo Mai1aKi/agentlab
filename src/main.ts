@@ -36,6 +36,12 @@ import {
   type CostSortMode,
 } from './agent/costSort';
 import {
+  clearRunCosts,
+  clearableCostCount,
+  formatCostClearLabel,
+  formatCostClearSummary,
+} from './agent/costClear';
+import {
   formatShortcutHint,
   resolveShortcutAction,
 } from './agent/shortcuts';
@@ -280,7 +286,8 @@ function renderCostComparison(): void {
     .join('');
   costComparisonEl.innerHTML =
     `<div class="cost-comparison-title">历次运行对比 · 最近 ${summary.runs} 次 · ${formatCostSortSummary(costSortMode)} ` +
-    `<button type="button" id="cost-sort-toggle">${formatCostSortLabel(costSortMode)}</button></div>` +
+    `<button type="button" id="cost-sort-toggle">${formatCostSortLabel(costSortMode)}</button> ` +
+    `<button type="button" id="cost-clear">${formatCostClearLabel(runCostHistory)}</button></div>` +
     `<table><thead><tr><th>任务</th><th>步数</th><th>工具</th><th>失败</th><th>耗时</th></tr></thead>` +
     `<tbody>${rows}</tbody>` +
     `<tfoot><tr><td>合计 · 平均步数 ${summary.averageSteps.toFixed(1)} · 平均耗时 ${summary.averageDurationMs} ms</td>` +
@@ -292,6 +299,14 @@ function renderCostComparison(): void {
     ?.addEventListener('click', () => {
       costSortMode = toggleCostSortMode(costSortMode);
       renderCostComparison();
+    });
+  document
+    .getElementById('cost-clear')
+    ?.addEventListener('click', () => {
+      const cleared = clearableCostCount(runCostHistory);
+      runCostHistory = clearRunCosts(runCostHistory);
+      renderCostComparison();
+      statusEl.textContent = formatCostClearSummary(cleared);
     });
 }
 
